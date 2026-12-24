@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- MADDOG — форма запроса 1.0 -->
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Запрос MADDOG</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:var(--tg-theme-bg-color,#fff);--ink:var(--tg-theme-text-color,#1f1f1f);--mute:var(--tg-theme-hint-color,#6b6f74);--card:var(--tg-theme-secondary-bg-color,#f1f3f5);--line:color-mix(in srgb,var(--mute) 35%,transparent);--bad:#b3261e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Roboto,sans-serif;padding:14px 14px 90px}
+h1{font-size:18px;margin:0 0 2px}.mute{color:var(--mute);font-size:13px}
+.card{background:var(--card);border-radius:12px;padding:12px;margin:12px 0}
+label{display:block;font-size:13px;color:var(--mute);margin:0 0 4px}
+input{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:40px}
+.row{display:grid;grid-template-columns:1fr 70px 36px;gap:6px;margin:0 0 6px;align-items:center}
+.dates{display:grid;grid-template-columns:1fr 1fr 80px;gap:8px}
+.x{background:none;border:0;color:var(--mute);font-size:22px;line-height:1;cursor:pointer;min-height:40px}
+.add{background:none;border:0;color:var(--tg-theme-link-color,#0b57d0);font:600 14px inherit;padding:6px 0;cursor:pointer}
+.go{position:fixed;left:14px;right:14px;bottom:14px;min-height:48px;border:0;border-radius:12px;background:#233650;color:#d3e3fd;font:600 16px inherit;cursor:pointer}
+.go:disabled{opacity:.55}
+.err{color:var(--bad);margin:8px 0}.ok{margin:8px 0}
+</style></head><body>
+<h1>Есть ли у вас?</h1><div class="mute" id="who">Загрузка…</div>
+<div class="card"><label>Позиции</label><div id="rows"></div><button class="add" type="button" id="add">+ Позиция</button></div>
+<div class="card"><div class="dates">
+<div><label>Получение</label><input type="date" id="f"></div>
+<div><label>Возврат</label><input type="date" id="t"></div>
+<div><label>Смен</label><input type="number" id="sh" min="1" inputmode="numeric"></div></div></div>
+<div id="msg"></div>
+<datalist id="dl"></datalist>
+<button class="go" type="button" id="go" disabled>Отправить</button>
+<script>
+var API='https://script.google.com/macros/s/AKfycbzgCSXFJGBf5DFkT9Ck2gUKbNuN4_BgI1Hg0APLGieCmH84M4g5JI8Xiluk2X78ivB2/exec?mini=1';
+var tg=window.Telegram&&Telegram.WebApp,init=tg?tg.initData:'',$=function(i){return document.getElementById(i)};
+if(tg){tg.ready();tg.expand()}
+function api(o){o.init=init;return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)}).then(function(r){return r.json()})}
+function say(t,bad){$('msg').innerHTML='';var d=document.createElement('div');d.className=bad?'err':'ok';d.textContent=t;$('msg').appendChild(d)}
+function row(){var d=document.createElement('div');d.className='row';d.innerHTML='<input list="dl" placeholder="Название" class="n"><input type="number" min="1" value="1" inputmode="numeric" class="q"><button type="button" class="x" aria-label="Убрать">×</button>';
+d.querySelector('.x').onclick=function(){d.remove();if(!$('rows').children.length)row()};$('rows').appendChild(d);return d}
+function days(){var f=$('f').value,t=$('t').value;if(f&&t&&t>=f){var n=Math.round((new Date(t)-new Date(f))/864e5);$('sh').placeholder=String(Math.max(1,n))}}
+$('f').onchange=function(){if(!$('t').value||$('t').value<$('f').value)$('t').value=$('f').value;days()};$('t').onchange=days;
+$('add').onclick=function(){row().querySelector('.n').focus()};row();
+if(!init){$('who').textContent='Откройте форму кнопкой «Форма запроса» в чате с ботом MADDOG.'}
+else api({op:'boot'}).then(function(x){if(!x.ok){$('who').textContent=x.error;return}
+  $('who').textContent='Рентал: '+x.result.rental+(x.result.dir==='in'?' · запрос от MADDOG ренталу':' · запрос в MADDOG');
+  var dl=$('dl');x.result.names.forEach(function(n){var o=document.createElement('option');o.value=n;dl.appendChild(o)});$('go').disabled=false})
+  .catch(function(){$('who').textContent='Нет связи. Проверьте интернет и откройте форму заново.'});
+$('go').onclick=function(){var it=[].map.call(document.querySelectorAll('#rows .row'),function(r){return{n:r.querySelector('.n').value.trim(),q:+r.querySelector('.q').value||1}}).filter(function(x){return x.n});
+  if(!it.length)return say('Добавьте позиции.',1);if(!$('f').value||!$('t').value)return say('Укажите даты.',1);
+  var b=$('go');b.disabled=true;b.textContent='Отправляю…';
+  api({op:'send',items:it,from:$('f').value,to:$('t').value,sh:$('sh').value}).then(function(x){b.textContent='Отправить';
+    if(!x.ok){b.disabled=false;return say(x.error,1)}say(x.result.message||'Готово.');if(tg)setTimeout(function(){tg.close()},1200)})
+  .catch(function(){b.disabled=false;b.textContent='Отправить';say('Нет связи. Попробуйте ещё раз.',1)})};
+</script></body></html>
