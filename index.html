@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- MADDOG — форма запроса 1.1 -->
+<!-- MADDOG — форма запроса 1.2 -->
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Запрос MADDOG</title>
@@ -27,6 +27,7 @@ input[type=date]{text-align:left;line-height:22px}input[type=date]::-webkit-date
 .x{background:none;border:0;color:var(--mute);font-size:22px;line-height:1;height:42px;padding:0}
 .add{background:none;border:0;color:var(--tg-theme-link-color,#6ab3f3);font:600 14px inherit;padding:6px 0}
 .dates{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.it .dates{margin-top:6px}
 .shr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
 .go{position:fixed;left:14px;right:14px;bottom:14px;height:48px;border:0;border-radius:12px;background:var(--pri);color:var(--on-pri);font:600 16px inherit}
 .go:disabled{opacity:.55}
@@ -37,13 +38,14 @@ input[type=date]{text-align:left;line-height:22px}input[type=date]::-webkit-date
 #pk .c{display:flex;align-items:center;justify-content:center;font:600 15px inherit}
 #pk .c.on{background:var(--pri);color:var(--on-pri)}
 </style></head><body>
-<h1>Есть ли у вас?</h1><div class="mute" id="who">Загрузка…</div>
-<div class="card"><label>Позиции</label><div id="rows"></div><button class="add" type="button" id="add">+ Позиция</button>
+<h1 id="h">Есть ли у вас?</h1><div class="mute" id="who">Загрузка…</div>
+<div class="card" id="pp" hidden></div>
+<div id="ask"><div class="card"><label>Позиции</label><div id="rows"></div><button class="add" type="button" id="add">+ Позиция</button>
 <div class="hint">Количество: нажмите — ввести число, удерживайте и ведите пальцем — выбрать от 1 до 20.</div></div>
 <div class="card"><div class="dates">
 <div><label>Получение</label><input type="date" id="f"></div>
 <div><label>Возврат</label><input type="date" id="t"></div></div>
-<div class="shr"><div><label>Смен</label><input class="num" id="sh" inputmode="numeric" placeholder="1"></div></div></div>
+<div class="shr"><div><label>Смен</label><input class="num" id="sh" inputmode="numeric" placeholder="1"></div></div></div></div>
 <div id="msg"></div>
 <div id="pk"><div class="col"></div></div>
 <button class="go" type="button" id="go" disabled>Отправить</button>
@@ -69,9 +71,9 @@ function hold(el,get,set,tap){var tm=0,y0=0,x0=0,open=false,cur=0;
     var t=e.changedTouches[0];if(Math.abs(t.clientY-y0)<=10&&Math.abs(t.clientX-x0)<=10){e.preventDefault();tap()}},{passive:false});
   el.addEventListener('touchcancel',function(){clearTimeout(tm);if(open){open=false;$('pk').style.display='none'}});
   if(!TOUCH)el.addEventListener('click',tap)}
-function numIn(el,dflt){if(TOUCH)el.readOnly=true;
-  hold(el,function(){return parseInt(el.value,10)||dflt},function(v){el.value=v;el.dispatchEvent(new Event('change'))},function(){el.readOnly=false;el.focus();try{el.select()}catch(e){}});
-  el.addEventListener('blur',function(){if(TOUCH)el.readOnly=true;var v=parseInt(String(el.value).replace(/\D/g,''),10);el.value=v>0?Math.min(v,999):(dflt?dflt:'')})}
+function numIn(el,dflt,mx){if(TOUCH)el.readOnly=true;mx=mx||999;
+  hold(el,function(){return parseInt(el.value,10)||dflt},function(v){el.value=Math.min(v,mx);el.dispatchEvent(new Event('change'))},function(){el.readOnly=false;el.focus();try{el.select()}catch(e){}});
+  el.addEventListener('blur',function(){if(TOUCH)el.readOnly=true;var v=parseInt(String(el.value).replace(/\D/g,''),10);el.value=v>0?Math.min(v,mx):(mx<999?0:dflt?dflt:'')})}
 
 /* строка позиции: свой список подсказок + фокусные/плотности кнопками, как в конструкторе */
 function row(){var it=document.createElement('div');it.className='it';
@@ -96,18 +98,33 @@ function days(){var f=$('f').value,t=$('t').value;if(f&&t&&t>=f)$('sh').placehol
 $('f').onchange=function(){if(!$('t').value||$('t').value<$('f').value)$('t').value=$('f').value;days()};$('t').onchange=days;
 numIn($('sh'),0);
 $('add').onclick=function(){row().querySelector('.n').focus()};row();
-if(!init){$('who').textContent='Откройте форму кнопкой «Форма запроса» в чате с ботом MADDOG.'}
+/* «Частично»: позиции запроса — сколько есть (0 — нет) и даты по каждой */
+var PART=null;
+function part(P){PART=P;$('ask').hidden=true;$('h').textContent='Частично по запросу '+P.id;$('go').textContent='Отправить ответ';var pp=$('pp');pp.hidden=false;
+  pp.innerHTML='<label>Что есть: количество (0 — нет) и даты</label>';
+  P.items.forEach(function(x){var d=document.createElement('div');d.className='it';
+    d.innerHTML='<div class="row"><div class="nm"><input class="n" readonly></div><input class="q num" inputmode="numeric"></div><div class="dates"><div><input type="date" class="f"></div><div><input type="date" class="t"></div></div>';
+    d.querySelector('.n').value=x.n;d.querySelector('.q').value=x.q;d.querySelector('.f').value=P.from;d.querySelector('.t').value=P.to;numIn(d.querySelector('.q'),0,x.q);pp.appendChild(d)});
+  var h=document.createElement('div');h.className='hint';h.textContent='Количество: нажмите — ввести число, удерживайте и ведите пальцем — выбрать.';pp.appendChild(h)}
+function partGo(){var a=[].map.call(document.querySelectorAll('#pp .it'),function(d){return{q:parseInt(d.querySelector('.q').value,10)||0,f:d.querySelector('.f').value,t:d.querySelector('.t').value}});
+  if(!a.some(function(x){return x.q>0}))return say('Отметьте хотя бы одну позицию или нажмите «Нет» в чате.',1);
+  if(a.some(function(x){return x.q>0&&(!x.f||!x.t||x.t<x.f)}))return say('Проверьте даты.',1);return{op:'part',items:a}}
+if(!init){$('who').textContent='Откройте форму кнопкой «Есть ли у вас?» в чате с ботом MADDOG.'}
 else api({op:'boot'}).then(function(x){if(!x.ok){$('who').textContent=x.error;return}
+  if(x.result.part){$('who').textContent='Рентал: '+x.result.rental;part(x.result.part);$('go').disabled=false;return}
   $('who').textContent='Рентал: '+x.result.rental+(x.result.dir==='in'?' · запрос от MADDOG ренталу':' · запрос в MADDOG');LIST=x.result.list||[];$('go').disabled=false})
   .catch(function(){$('who').textContent='Нет связи. Проверьте интернет и откройте форму заново.'});
-$('go').onclick=function(){var it=[],miss='';
+/* отправка в фоне: не ждём ответа, форма закрывается; ошибку бот напишет в чат */
+function send(o,lb){var b=$('go');b.disabled=true;o.init=init;var body=JSON.stringify(o),ok=false;
+  try{ok=navigator.sendBeacon(API,new Blob([body],{type:'text/plain;charset=utf-8'}))}catch(e){}
+  if(!ok)try{fetch(API,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:body});ok=true}catch(e){}
+  if(!ok){b.disabled=false;return say('Нет связи. Попробуйте ещё раз.',1)}
+  say(o.op==='part'?'Ответ будет отправлен в течение минуты.':'Запрос будет отправлен в течение минуты.');if(tg)setTimeout(function(){tg.close()},1200)}
+$('go').onclick=function(){if(PART){var o=partGo();if(o)send(o,'Отправить ответ');return}var it=[],miss='';
   [].forEach.call(document.querySelectorAll('#rows .it'),function(r){var nm=r.querySelector('.n').value.trim();if(!nm)return;
     if(r.g&&r.g.f.length){var k=Object.keys(r.sel);if(!k.length){miss=miss||nm;return}k.forEach(function(f){it.push({n:r.g.n+' '+f,q:r.sel[f]})})}
     else it.push({n:nm,q:parseInt(r.querySelector('.q').value,10)||1})});
   if(miss)return say('Выберите '+(LIST.find(function(g){return g.n===miss&&g.d})?'плотности':'фокусные')+': '+miss+'.',1);
   if(!it.length)return say('Добавьте позиции.',1);if(!$('f').value||!$('t').value)return say('Укажите даты.',1);
-  var b=$('go');b.disabled=true;b.textContent='Отправляю…';
-  api({op:'send',items:it,from:$('f').value,to:$('t').value,sh:$('sh').value}).then(function(x){b.textContent='Отправить';
-    if(!x.ok){b.disabled=false;return say(x.error,1)}say(x.result.message||'Готово.');if(tg)setTimeout(function(){tg.close()},1200)})
-  .catch(function(){b.disabled=false;b.textContent='Отправить';say('Нет связи. Попробуйте ещё раз.',1)})};
+  send({op:'send',items:it,from:$('f').value,to:$('t').value,sh:$('sh').value},'Отправить')};
 </script></body></html>
