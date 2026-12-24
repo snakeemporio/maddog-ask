@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- MADDOG — форма запроса 1.3.1 -->
+<!-- MADDOG — форма запроса 1.4 -->
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Запрос MADDOG</title>
@@ -53,6 +53,10 @@ input[type=date]{text-align:left;line-height:22px}input[type=date]::-webkit-date
 var API='https://script.google.com/macros/s/AKfycbzgCSXFJGBf5DFkT9Ck2gUKbNuN4_BgI1Hg0APLGieCmH84M4g5JI8Xiluk2X78ivB2/exec?mini=1';
 var tg=window.Telegram&&Telegram.WebApp,init=tg?tg.initData:'',$=function(i){return document.getElementById(i)},LIST=[],TOUCH='ontouchstart' in window;
 var SP=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||'',SRV=null;
+/* «Частично»: запрос лежит в самой кнопке — c<чат>_p<номер>_<данные>: «с по», дальше строки «количество название» */
+var PM=SP.match(/^(c\d+_p(\d+))(?:_([\w-]+))?$/),PD=null;if(PM){SP=PM[1];if(PM[3])try{
+  var ln=new TextDecoder('windows-1251').decode(Uint8Array.from(atob(PM[3].replace(/-/g,'+').replace(/_/g,'/')),function(c){return c.charCodeAt(0)})).split('\n'),dd=ln.shift().split(' ');
+  PD={id:'З-'+('000'+PM[2]).slice(-4),from:dd[0],to:dd[1],items:ln.map(function(s){var i=s.indexOf(' ');return{n:s.slice(i+1),q:+s.slice(0,i)}})}}catch(e){PD=null}}
 /* пол-экрана (закреп): кнопка «Отправить» — в видимой части; при вводе форма раскрывается */
 function half(){return tg&&tg.isExpanded===false&&tg.viewportStableHeight>0}
 function VH(){return half()?tg.viewportStableHeight:innerHeight}
@@ -111,7 +115,7 @@ function part(P){PART=P;$('ask').hidden=true;$('h').textContent='Частичн�
     d.innerHTML='<div class="row"><div class="nm"><input class="n" readonly></div><input class="q num" inputmode="numeric"></div><div class="dates"><div><input type="date" class="f"></div><div><input type="date" class="t"></div></div>';
     d.querySelector('.n').value=x.n;d.querySelector('.q').value=x.q;d.querySelector('.f').value=P.from;d.querySelector('.t').value=P.to;numIn(d.querySelector('.q'),0,x.q);pp.appendChild(d)});
   var h=document.createElement('div');h.className='hint';h.textContent='Количество: нажмите — ввести число, удерживайте и ведите пальцем — выбрать.';pp.appendChild(h)}
-function partGo(){var a=[].map.call(document.querySelectorAll('#pp .it'),function(d){return{q:parseInt(d.querySelector('.q').value,10)||0,f:d.querySelector('.f').value,t:d.querySelector('.t').value}});
+function partGo(){var a=[].map.call(document.querySelectorAll('#pp .it'),function(d){return{n:d.querySelector('.n').value,q:parseInt(d.querySelector('.q').value,10)||0,f:d.querySelector('.f').value,t:d.querySelector('.t').value}});
   if(!a.some(function(x){return x.q>0}))return say('Отметьте хотя бы одну позицию или нажмите «Нет» в чате.',1);
   if(a.some(function(x){return x.q>0&&(!x.f||!x.t||x.t<x.f)}))return say('Проверьте даты.',1);return{op:'part',items:a}}
 /* неотправленное: хранится на телефоне, пока сервер не подтвердит номер отправки (не дольше 3 дней) */
@@ -127,26 +131,27 @@ function lost(got){got.forEach(qDel);qGet().forEach(function(x){if(Date.now()-x.
   y.onclick=function(){y.disabled=n.disabled=true;send(x.o)};n.onclick=function(){qDel(x.o.rq);c.remove()};
   var r=document.createElement('div');r.className='chips';r.appendChild(y);r.appendChild(n);c.appendChild(t);c.appendChild(r);document.body.insertBefore(c,$('pp'))})}
 if(!init){$('who').textContent='Откройте форму кнопкой «Есть ли у вас?» в чате с ботом MADDOG.'}
-else{var isPart=/_p\d+$/.test(SP);
-  if(isPart){$('ask').hidden=true;$('h').textContent='Частично';$('who').textContent='Загружаем запрос…'}
+else{var isPart=!!PM;
+  if(isPart){$('ask').hidden=true;$('h').textContent='Частично';$('who').textContent='Загружаем запрос…';if(PD){part(PD);$('who').textContent='Проверяем запрос…';$('go').disabled=false}}
   else{$('go').disabled=false;$('who').textContent='Запрос оборудования';   /* не ждём Google: список из файла, права проверяются при отправке */
     fetch('list.json').then(function(r){return r.json()}).then(function(a){if(!LIST.length)LIST=a}).catch(function(){})}
   api({op:'boot',chk:qGet().map(function(x){return x.o.rq})}).then(function(x){if(!x.ok){$('who').textContent=x.error;$('go').disabled=true;return}
   SRV=!!x.result.got;if(SRV)lost(x.result.got);else qSet([]);
-  if(x.result.part){$('who').textContent='Рентал: '+x.result.rental;part(x.result.part);$('go').disabled=false;return}
+  if(x.result.part){$('who').textContent='Рентал: '+x.result.rental;var np=x.result.part,ch=PART&&JSON.stringify(np)!==JSON.stringify(PART);if(!PART||ch)part(np);if(ch)say('Запрос изменился — проверьте позиции.',1);if(!SENT)$('go').disabled=false;return}
   $('who').textContent='Рентал: '+x.result.rental+(x.result.dir==='in'?' · запрос от MADDOG ренталу':' · запрос в MADDOG');LIST=x.result.list||LIST})
   .catch(function(){$('who').textContent=isPart?'Нет связи. Проверьте интернет и откройте форму заново.':'Нет связи с MADDOG. Проверьте интернет.'})}
 fit();
 /* отправка в фоне: не ждём ответа, форма закрывается; ошибку бот напишет в чат */
-function send(o){var b=$('go'),p=o.op==='part',w=p?'Ответ':'Запрос';b.disabled=true;
+var SENT=false;
+function send(o){SENT=true;var b=$('go'),p=o.op==='part',w=p?'Ответ':'Запрос';b.disabled=true;
   o.rq=o.rq||Date.now().toString(36)+Math.random().toString(36).slice(2,12);
   var kept=SRV!==false&&qSet(qGet().filter(function(x){return x.o.rq!==o.rq}).concat([{at:Date.now(),o:o}]));   /* SRV===false: старая автоматизация не подтверждает номера */
   var again=' Откройте '+(p?'«Частично»':'форму')+' снова, и она предложит отправить его ещё раз.';
-  if(navigator.onLine===false){if(kept)return say('Нет связи. '+w+' сохранён на телефоне.'+again,1);b.disabled=false;return say('Нет связи. Попробуйте ещё раз.',1)}
+  if(navigator.onLine===false){if(kept)return say('Нет связи. '+w+' сохранён на телефоне.'+again,1);b.disabled=SENT=false;return say('Нет связи. Попробуйте ещё раз.',1)}
   var body=JSON.stringify(Object.assign({},o,{init:init})),ok=false;
   try{ok=navigator.sendBeacon(API,new Blob([body],{type:'text/plain;charset=utf-8'}))}catch(e){}
   if(!ok)try{fetch(API,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:body}).catch(function(){});ok=true}catch(e){}
-  if(!ok){b.disabled=false;qDel(o.rq);return say('Нет связи. Попробуйте ещё раз.',1)}
+  if(!ok){b.disabled=SENT=false;qDel(o.rq);return say('Нет связи. Попробуйте ещё раз.',1)}
   say(w+' будет отправлен в течение минуты.'+(kept?' Если связь оборвётся, '+w.toLowerCase()+' может не дойти. Он сохранён на телефоне.'+again:''));if(tg)setTimeout(function(){tg.close()},kept?3500:1200)}
 $('go').onclick=function(){if(PART){var o=partGo();if(o)send(o);return}var it=[],miss='';
   [].forEach.call(document.querySelectorAll('#rows .it'),function(r){var nm=r.querySelector('.n').value.trim();if(!nm)return;
