@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- MADDOG — форма запроса 1.4 -->
+<!-- MADDOG — форма запроса 1.5 -->
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Запрос MADDOG</title>
@@ -109,7 +109,7 @@ numIn($('sh'),0);
 $('add').onclick=function(){row().querySelector('.n').focus()};row();
 /* «Частично»: позиции запроса — сколько есть (0 — нет) и даты по каждой */
 var PART=null;
-function part(P){PART=P;$('ask').hidden=true;$('h').textContent='Частично по запросу '+P.id;$('go').textContent='Отправить ответ';var pp=$('pp');pp.hidden=false;
+function part(P){PART=P;$('ask').hidden=true;$('h').textContent='Частично';$('go').textContent='Отправить ответ';var pp=$('pp');pp.hidden=false;
   pp.innerHTML='<label>Что есть: количество (0 — нет) и даты</label>';
   P.items.forEach(function(x){var d=document.createElement('div');d.className='it';
     d.innerHTML='<div class="row"><div class="nm"><input class="n" readonly></div><input class="q num" inputmode="numeric"></div><div class="dates"><div><input type="date" class="f"></div><div><input type="date" class="t"></div></div>';
@@ -146,13 +146,13 @@ var SENT=false;
 function send(o){SENT=true;var b=$('go'),p=o.op==='part',w=p?'Ответ':'Запрос';b.disabled=true;
   o.rq=o.rq||Date.now().toString(36)+Math.random().toString(36).slice(2,12);
   var kept=SRV!==false&&qSet(qGet().filter(function(x){return x.o.rq!==o.rq}).concat([{at:Date.now(),o:o}]));   /* SRV===false: старая автоматизация не подтверждает номера */
-  var again=' Откройте '+(p?'«Частично»':'форму')+' снова, и она предложит отправить его ещё раз.';
+  var again=' Откройте '+(p?'«Частично»':'форму')+' снова и отправьте ещё раз.';
   if(navigator.onLine===false){if(kept)return say('Нет связи. '+w+' сохранён на телефоне.'+again,1);b.disabled=SENT=false;return say('Нет связи. Попробуйте ещё раз.',1)}
   var body=JSON.stringify(Object.assign({},o,{init:init})),ok=false;
   try{ok=navigator.sendBeacon(API,new Blob([body],{type:'text/plain;charset=utf-8'}))}catch(e){}
   if(!ok)try{fetch(API,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:body}).catch(function(){});ok=true}catch(e){}
   if(!ok){b.disabled=SENT=false;qDel(o.rq);return say('Нет связи. Попробуйте ещё раз.',1)}
-  say(w+' будет отправлен в течение минуты.'+(kept?' Если связь оборвётся, '+w.toLowerCase()+' может не дойти. Он сохранён на телефоне.'+again:''));if(tg)setTimeout(function(){tg.close()},kept?3500:1200)}
+  say(w+' уйдёт в течение минуты.'+(kept?' Не появится в чате — откройте '+(p?'«Частично»':'форму')+' снова.':''));if(tg)setTimeout(function(){tg.close()},kept?3500:1200)}
 $('go').onclick=function(){if(PART){var o=partGo();if(o)send(o);return}var it=[],miss='';
   [].forEach.call(document.querySelectorAll('#rows .it'),function(r){var nm=r.querySelector('.n').value.trim();if(!nm)return;
     if(r.g&&r.g.f.length){var k=Object.keys(r.sel);if(!k.length){miss=miss||nm;return}k.forEach(function(f){it.push({n:r.g.n+' '+f,q:r.sel[f]})})}
