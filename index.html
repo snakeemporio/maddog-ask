@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- MADDOG — форма запроса 1.2 -->
+<!-- MADDOG — форма запроса 1.3 -->
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Запрос MADDOG</title>
@@ -52,7 +52,12 @@ input[type=date]{text-align:left;line-height:22px}input[type=date]::-webkit-date
 <script>
 var API='https://script.google.com/macros/s/AKfycbzgCSXFJGBf5DFkT9Ck2gUKbNuN4_BgI1Hg0APLGieCmH84M4g5JI8Xiluk2X78ivB2/exec?mini=1';
 var tg=window.Telegram&&Telegram.WebApp,init=tg?tg.initData:'',$=function(i){return document.getElementById(i)},LIST=[],TOUCH='ontouchstart' in window;
-if(tg){tg.ready();tg.expand()}
+var SP=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||'',SRV=null;
+/* пол-экрана (закреп): кнопка «Отправить» — в видимой части; при вводе форма раскрывается */
+function half(){return tg&&tg.isExpanded===false&&tg.viewportStableHeight>0}
+function VH(){return half()?tg.viewportStableHeight:innerHeight}
+function fit(){var g=$('go');g.style.top=half()?VH()-62+'px':'';g.style.bottom=half()?'auto':''}
+if(tg){tg.ready();tg.onEvent('viewportChanged',fit);document.addEventListener('focusin',function(){if(half())tg.expand()})}
 function api(o){o.init=init;return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)}).then(function(r){return r.json()})}
 function say(t,bad){$('msg').innerHTML='';var d=document.createElement('div');d.className=bad?'err':'ok';d.textContent=t;$('msg').appendChild(d)}
 function nz(s){return String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[,]/g,'.')}
@@ -61,9 +66,9 @@ function hap(){try{tg.HapticFeedback.selectionChanged()}catch(e){}}
 /* число: короткое нажатие — ввод, удержание с движением — выбор 1…20 */
 var PK=null;
 function hold(el,get,set,tap){var tm=0,y0=0,x0=0,open=false,cur=0;
-  function show(){open=true;cur=get()||1;var p=$('pk'),c=p.querySelector('.col'),h=Math.min(34,Math.floor((innerHeight-24)/20)),r=el.getBoundingClientRect();
+  function show(){open=true;cur=get()||1;var p=$('pk'),c=p.querySelector('.col'),h=Math.min(34,Math.floor((VH()-24)/20)),r=el.getBoundingClientRect();
     c.innerHTML='';for(var i=1;i<=20;i++){var d=document.createElement('div');d.className='c'+(i===cur?' on':'');d.style.height=h+'px';d.textContent=i;c.appendChild(d)}
-    c.style.top=Math.max(12,Math.min(innerHeight-12-h*20,y0-h*(cur-0.5)))+'px';c.style.left=Math.max(8,Math.min(innerWidth-72,r.left+r.width/2-32))+'px';p.style.display='block';PK={c:c,h:h};hap()}
+    c.style.top=Math.max(12,Math.min(VH()-12-h*20,y0-h*(cur-0.5)))+'px';c.style.left=Math.max(8,Math.min(innerWidth-72,r.left+r.width/2-32))+'px';p.style.display='block';PK={c:c,h:h};hap()}
   function pick(y){var t=parseFloat(PK.c.style.top),v=Math.max(1,Math.min(20,Math.floor((y-t)/PK.h)+1));if(v!==cur){cur=v;[].forEach.call(PK.c.children,function(d,i){d.className='c'+(i+1===v?' on':'')});hap()}}
   el.addEventListener('touchstart',function(e){var t=e.touches[0];y0=t.clientY;x0=t.clientX;open=false;clearTimeout(tm);tm=setTimeout(show,380)},{passive:true});
   el.addEventListener('touchmove',function(e){var t=e.touches[0];if(open){e.preventDefault();pick(t.clientY);return}if(Math.abs(t.clientY-y0)>10||Math.abs(t.clientX-x0)>10)clearTimeout(tm)},{passive:false});
@@ -109,22 +114,45 @@ function part(P){PART=P;$('ask').hidden=true;$('h').textContent='Частичн�
 function partGo(){var a=[].map.call(document.querySelectorAll('#pp .it'),function(d){return{q:parseInt(d.querySelector('.q').value,10)||0,f:d.querySelector('.f').value,t:d.querySelector('.t').value}});
   if(!a.some(function(x){return x.q>0}))return say('Отметьте хотя бы одну позицию или нажмите «Нет» в чате.',1);
   if(a.some(function(x){return x.q>0&&(!x.f||!x.t||x.t<x.f)}))return say('Проверьте даты.',1);return{op:'part',items:a}}
+/* неотправленное: хранится на телефоне, пока сервер не подтвердит номер отправки (не дольше 3 дней) */
+var QK='mq_'+((tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user||{}).id||'')+'_'+SP;
+function qGet(){try{return JSON.parse(localStorage.getItem(QK)||'[]').filter(function(x){return Date.now()-x.at<2592e5})}catch(e){return[]}}
+function qSet(a){try{localStorage.setItem(QK,JSON.stringify(a.slice(-5)));return true}catch(e){return false}}
+function qDel(id){qSet(qGet().filter(function(x){return x.o.rq!==id}))}
+function dm(d){return String(d).split('-').reverse().slice(0,2).join('.')}
+function lost(got){got.forEach(qDel);qGet().forEach(function(x){if(Date.now()-x.at<6e4)return;   /* ещё может быть в пути */
+  var c=document.createElement('div'),t=document.createElement('div'),y=document.createElement('button'),n=document.createElement('button');c.className='card';
+  t.textContent=x.o.op==='part'?'Прошлый ответ не дошёл до MADDOG.':'Прошлый запрос не дошёл: '+x.o.items.map(function(i){return i.n+' ×'+i.q}).join(', ')+', '+dm(x.o.from)+'–'+dm(x.o.to)+'.';
+  y.type=n.type='button';y.className=n.className='chip';y.classList.add('on');y.textContent='Отправить снова';n.textContent='Удалить';
+  y.onclick=function(){y.disabled=n.disabled=true;send(x.o)};n.onclick=function(){qDel(x.o.rq);c.remove()};
+  var r=document.createElement('div');r.className='chips';r.appendChild(y);r.appendChild(n);c.appendChild(t);c.appendChild(r);document.body.insertBefore(c,$('pp'))})}
 if(!init){$('who').textContent='Откройте форму кнопкой «Есть ли у вас?» в чате с ботом MADDOG.'}
-else api({op:'boot'}).then(function(x){if(!x.ok){$('who').textContent=x.error;return}
+else{var isPart=/_p\d+$/.test(SP);
+  if(isPart){$('ask').hidden=true;$('h').textContent='Частично';$('who').textContent='Загружаем запрос…'}
+  else{$('go').disabled=false;$('who').textContent='Запрос оборудования';   /* не ждём Google: список из файла, права проверяются при отправке */
+    fetch('list.json').then(function(r){return r.json()}).then(function(a){if(!LIST.length)LIST=a}).catch(function(){})}
+  api({op:'boot',chk:qGet().map(function(x){return x.o.rq})}).then(function(x){if(!x.ok){$('who').textContent=x.error;$('go').disabled=true;return}
+  SRV=!!x.result.got;if(SRV)lost(x.result.got);else qSet([]);
   if(x.result.part){$('who').textContent='Рентал: '+x.result.rental;part(x.result.part);$('go').disabled=false;return}
-  $('who').textContent='Рентал: '+x.result.rental+(x.result.dir==='in'?' · запрос от MADDOG ренталу':' · запрос в MADDOG');LIST=x.result.list||[];$('go').disabled=false})
-  .catch(function(){$('who').textContent='Нет связи. Проверьте интернет и откройте форму заново.'});
+  $('who').textContent='Рентал: '+x.result.rental+(x.result.dir==='in'?' · запрос от MADDOG ренталу':' · запрос в MADDOG');LIST=x.result.list||LIST})
+  .catch(function(){$('who').textContent=isPart?'Нет связи. Проверьте интернет и откройте форму заново.':'Нет связи с MADDOG. Проверьте интернет.'})}
+fit();
 /* отправка в фоне: не ждём ответа, форма закрывается; ошибку бот напишет в чат */
-function send(o,lb){var b=$('go');b.disabled=true;o.init=init;var body=JSON.stringify(o),ok=false;
+function send(o){var b=$('go'),p=o.op==='part',w=p?'Ответ':'Запрос';b.disabled=true;
+  o.rq=o.rq||Date.now().toString(36)+Math.random().toString(36).slice(2,12);
+  var kept=SRV!==false&&qSet(qGet().filter(function(x){return x.o.rq!==o.rq}).concat([{at:Date.now(),o:o}]));   /* SRV===false: старая автоматизация не подтверждает номера */
+  var again=' Откройте '+(p?'«Частично»':'форму')+' снова, и она предложит отправить его ещё раз.';
+  if(navigator.onLine===false){if(kept)return say('Нет связи. '+w+' сохранён на телефоне.'+again,1);b.disabled=false;return say('Нет связи. Попробуйте ещё раз.',1)}
+  var body=JSON.stringify(Object.assign({},o,{init:init})),ok=false;
   try{ok=navigator.sendBeacon(API,new Blob([body],{type:'text/plain;charset=utf-8'}))}catch(e){}
-  if(!ok)try{fetch(API,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:body});ok=true}catch(e){}
-  if(!ok){b.disabled=false;return say('Нет связи. Попробуйте ещё раз.',1)}
-  say(o.op==='part'?'Ответ будет отправлен в течение минуты.':'Запрос будет отправлен в течение минуты.');if(tg)setTimeout(function(){tg.close()},1200)}
-$('go').onclick=function(){if(PART){var o=partGo();if(o)send(o,'Отправить ответ');return}var it=[],miss='';
+  if(!ok)try{fetch(API,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:body}).catch(function(){});ok=true}catch(e){}
+  if(!ok){b.disabled=false;qDel(o.rq);return say('Нет связи. Попробуйте ещё раз.',1)}
+  say(w+' будет отправлен в течение минуты.'+(kept?' Если связь оборвётся, '+w.toLowerCase()+' может не дойти. Он сохранён на телефоне.'+again:''));if(tg)setTimeout(function(){tg.close()},kept?3500:1200)}
+$('go').onclick=function(){if(PART){var o=partGo();if(o)send(o);return}var it=[],miss='';
   [].forEach.call(document.querySelectorAll('#rows .it'),function(r){var nm=r.querySelector('.n').value.trim();if(!nm)return;
     if(r.g&&r.g.f.length){var k=Object.keys(r.sel);if(!k.length){miss=miss||nm;return}k.forEach(function(f){it.push({n:r.g.n+' '+f,q:r.sel[f]})})}
     else it.push({n:nm,q:parseInt(r.querySelector('.q').value,10)||1})});
   if(miss)return say('Выберите '+(LIST.find(function(g){return g.n===miss&&g.d})?'плотности':'фокусные')+': '+miss+'.',1);
   if(!it.length)return say('Добавьте позиции.',1);if(!$('f').value||!$('t').value)return say('Укажите даты.',1);
-  send({op:'send',items:it,from:$('f').value,to:$('t').value,sh:$('sh').value},'Отправить')};
+  send({op:'send',items:it,from:$('f').value,to:$('t').value,sh:$('sh').value})};
 </script></body></html>
