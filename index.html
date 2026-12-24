@@ -1,50 +1,110 @@
 <!doctype html>
-<!-- MADDOG — форма запроса 1.0 -->
+<!-- MADDOG — форма запроса 1.1 -->
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Запрос MADDOG</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--bg:var(--tg-theme-bg-color,#fff);--ink:var(--tg-theme-text-color,#1f1f1f);--mute:var(--tg-theme-hint-color,#6b6f74);--card:var(--tg-theme-secondary-bg-color,#f1f3f5);--line:color-mix(in srgb,var(--mute) 35%,transparent);--bad:#b3261e}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Roboto,sans-serif;padding:14px 14px 90px}
+:root{--bg:var(--tg-theme-bg-color,#fff);--ink:var(--tg-theme-text-color,#1f1f1f);--mute:var(--tg-theme-hint-color,#6b6f74);--card:var(--tg-theme-secondary-bg-color,#f1f3f5);--line:color-mix(in srgb,var(--mute) 35%,transparent);--bad:#e46962;--pri:#233650;--on-pri:#d3e3fd}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Roboto,sans-serif;padding:14px 14px 96px}
 h1{font-size:18px;margin:0 0 2px}.mute{color:var(--mute);font-size:13px}
 .card{background:var(--card);border-radius:12px;padding:12px;margin:12px 0}
 label{display:block;font-size:13px;color:var(--mute);margin:0 0 4px}
-input{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:40px}
-.row{display:grid;grid-template-columns:1fr 70px 36px;gap:6px;margin:0 0 6px;align-items:center}
-.dates{display:grid;grid-template-columns:1fr 1fr 80px;gap:8px}
-.x{background:none;border:0;color:var(--mute);font-size:22px;line-height:1;cursor:pointer;min-height:40px}
-.add{background:none;border:0;color:var(--tg-theme-link-color,#0b57d0);font:600 14px inherit;padding:6px 0;cursor:pointer}
-.go{position:fixed;left:14px;right:14px;bottom:14px;min-height:48px;border:0;border-radius:12px;background:#233650;color:#d3e3fd;font:600 16px inherit;cursor:pointer}
+input{display:block;width:100%;min-width:0;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;height:42px;margin:0;-webkit-appearance:none;appearance:none}
+input[type=date]{text-align:left;line-height:22px}input[type=date]::-webkit-date-and-time-value{text-align:left}
+.it{margin:0 0 10px}.it:last-child{margin-bottom:4px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 64px 32px;gap:6px;align-items:center}
+.row.ch{grid-template-columns:minmax(0,1fr) 32px}.row.ch .q{display:none}
+.nm{position:relative;min-width:0}
+.num{text-align:center;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.dd{position:absolute;left:0;right:-76px;top:46px;z-index:20;max-height:45vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.dd div{padding:10px 12px;border-bottom:1px solid var(--line)}.dd div:last-child{border-bottom:0}.dd small{display:block;color:var(--mute);font-size:12px}
+.dd .no{color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:16px;padding:6px 11px;font:500 14px inherit;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.chip.on{background:var(--pri);border-color:var(--pri);color:var(--on-pri)}
+.x{background:none;border:0;color:var(--mute);font-size:22px;line-height:1;height:42px;padding:0}
+.add{background:none;border:0;color:var(--tg-theme-link-color,#6ab3f3);font:600 14px inherit;padding:6px 0}
+.dates{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.shr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
+.go{position:fixed;left:14px;right:14px;bottom:14px;height:48px;border:0;border-radius:12px;background:var(--pri);color:var(--on-pri);font:600 16px inherit}
 .go:disabled{opacity:.55}
 .err{color:var(--bad);margin:8px 0}.ok{margin:8px 0}
+.hint{font-size:12px;color:var(--mute);margin-top:6px}
+#pk{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.35);display:none}
+#pk .col{position:absolute;width:64px;background:var(--card);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.35);overflow:hidden}
+#pk .c{display:flex;align-items:center;justify-content:center;font:600 15px inherit}
+#pk .c.on{background:var(--pri);color:var(--on-pri)}
 </style></head><body>
 <h1>Есть ли у вас?</h1><div class="mute" id="who">Загрузка…</div>
-<div class="card"><label>Позиции</label><div id="rows"></div><button class="add" type="button" id="add">+ Позиция</button></div>
+<div class="card"><label>Позиции</label><div id="rows"></div><button class="add" type="button" id="add">+ Позиция</button>
+<div class="hint">Количество: нажмите — ввести число, удерживайте и ведите пальцем — выбрать от 1 до 20.</div></div>
 <div class="card"><div class="dates">
 <div><label>Получение</label><input type="date" id="f"></div>
-<div><label>Возврат</label><input type="date" id="t"></div>
-<div><label>Смен</label><input type="number" id="sh" min="1" inputmode="numeric"></div></div></div>
+<div><label>Возврат</label><input type="date" id="t"></div></div>
+<div class="shr"><div><label>Смен</label><input class="num" id="sh" inputmode="numeric" placeholder="1"></div></div></div>
 <div id="msg"></div>
-<datalist id="dl"></datalist>
+<div id="pk"><div class="col"></div></div>
 <button class="go" type="button" id="go" disabled>Отправить</button>
 <script>
 var API='https://script.google.com/macros/s/AKfycbzgCSXFJGBf5DFkT9Ck2gUKbNuN4_BgI1Hg0APLGieCmH84M4g5JI8Xiluk2X78ivB2/exec?mini=1';
-var tg=window.Telegram&&Telegram.WebApp,init=tg?tg.initData:'',$=function(i){return document.getElementById(i)};
+var tg=window.Telegram&&Telegram.WebApp,init=tg?tg.initData:'',$=function(i){return document.getElementById(i)},LIST=[],TOUCH='ontouchstart' in window;
 if(tg){tg.ready();tg.expand()}
 function api(o){o.init=init;return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)}).then(function(r){return r.json()})}
 function say(t,bad){$('msg').innerHTML='';var d=document.createElement('div');d.className=bad?'err':'ok';d.textContent=t;$('msg').appendChild(d)}
-function row(){var d=document.createElement('div');d.className='row';d.innerHTML='<input list="dl" placeholder="Название" class="n"><input type="number" min="1" value="1" inputmode="numeric" class="q"><button type="button" class="x" aria-label="Убрать">×</button>';
-d.querySelector('.x').onclick=function(){d.remove();if(!$('rows').children.length)row()};$('rows').appendChild(d);return d}
-function days(){var f=$('f').value,t=$('t').value;if(f&&t&&t>=f){var n=Math.round((new Date(t)-new Date(f))/864e5);$('sh').placeholder=String(Math.max(1,n))}}
+function nz(s){return String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[,]/g,'.')}
+function hap(){try{tg.HapticFeedback.selectionChanged()}catch(e){}}
+
+/* число: короткое нажатие — ввод, удержание с движением — выбор 1…20 */
+var PK=null;
+function hold(el,get,set,tap){var tm=0,y0=0,x0=0,open=false,cur=0;
+  function show(){open=true;cur=get()||1;var p=$('pk'),c=p.querySelector('.col'),h=Math.min(34,Math.floor((innerHeight-24)/20)),r=el.getBoundingClientRect();
+    c.innerHTML='';for(var i=1;i<=20;i++){var d=document.createElement('div');d.className='c'+(i===cur?' on':'');d.style.height=h+'px';d.textContent=i;c.appendChild(d)}
+    c.style.top=Math.max(12,Math.min(innerHeight-12-h*20,y0-h*(cur-0.5)))+'px';c.style.left=Math.max(8,Math.min(innerWidth-72,r.left+r.width/2-32))+'px';p.style.display='block';PK={c:c,h:h};hap()}
+  function pick(y){var t=parseFloat(PK.c.style.top),v=Math.max(1,Math.min(20,Math.floor((y-t)/PK.h)+1));if(v!==cur){cur=v;[].forEach.call(PK.c.children,function(d,i){d.className='c'+(i+1===v?' on':'')});hap()}}
+  el.addEventListener('touchstart',function(e){var t=e.touches[0];y0=t.clientY;x0=t.clientX;open=false;clearTimeout(tm);tm=setTimeout(show,380)},{passive:true});
+  el.addEventListener('touchmove',function(e){var t=e.touches[0];if(open){e.preventDefault();pick(t.clientY);return}if(Math.abs(t.clientY-y0)>10||Math.abs(t.clientX-x0)>10)clearTimeout(tm)},{passive:false});
+  el.addEventListener('touchend',function(e){clearTimeout(tm);if(open){e.preventDefault();open=false;$('pk').style.display='none';set(cur);return}
+    var t=e.changedTouches[0];if(Math.abs(t.clientY-y0)<=10&&Math.abs(t.clientX-x0)<=10){e.preventDefault();tap()}},{passive:false});
+  el.addEventListener('touchcancel',function(){clearTimeout(tm);if(open){open=false;$('pk').style.display='none'}});
+  if(!TOUCH)el.addEventListener('click',tap)}
+function numIn(el,dflt){if(TOUCH)el.readOnly=true;
+  hold(el,function(){return parseInt(el.value,10)||dflt},function(v){el.value=v;el.dispatchEvent(new Event('change'))},function(){el.readOnly=false;el.focus();try{el.select()}catch(e){}});
+  el.addEventListener('blur',function(){if(TOUCH)el.readOnly=true;var v=parseInt(String(el.value).replace(/\D/g,''),10);el.value=v>0?Math.min(v,999):(dflt?dflt:'')})}
+
+/* строка позиции: свой список подсказок + фокусные/плотности кнопками, как в конструкторе */
+function row(){var it=document.createElement('div');it.className='it';
+  it.innerHTML='<div class="row"><div class="nm"><input class="n" placeholder="Название" autocomplete="off" autocorrect="off" spellcheck="false"><div class="dd" hidden></div></div><input class="q num" inputmode="numeric" value="1"><button type="button" class="x" aria-label="Убрать">×</button></div><div class="chips" hidden></div>';
+  var n=it.querySelector('.n'),dd=it.querySelector('.dd'),ch=it.querySelector('.chips'),rw=it.querySelector('.row');it.g=null;it.sel={};
+  function draw(){var g=it.g;ch.innerHTML='';rw.classList.toggle('ch',!!(g&&g.f.length));ch.hidden=!(g&&g.f.length);if(!g||!g.f.length)return;
+    g.f.forEach(function(f){var b=document.createElement('button');b.type='button';b.className='chip'+(it.sel[f]?' on':'');b.textContent=f+(it.sel[f]>1?' ×'+it.sel[f]:'');
+      hold(b,function(){return it.sel[f]||1},function(v){it.sel[f]=v;draw()},function(){if(it.sel[f])delete it.sel[f];else it.sel[f]=1;draw()});ch.appendChild(b)})}
+  function list(){var w=nz(n.value).split(/\s+/).filter(Boolean),out=LIST.filter(function(g){var s=nz(g.n+' '+g.f.join(' '));return w.every(function(x){return s.indexOf(x)>=0})}).slice(0,80);
+    dd.innerHTML='';if(!out.length){dd.innerHTML='<div class="no">Нет в списке — отправим как написано.</div>'}
+    out.forEach(function(g){var d=document.createElement('div');d.innerHTML='<span></span>'+(g.f.length||g.s?'<small></small>':'');d.firstChild.textContent=g.n;
+      if(d.lastChild.tagName==='SMALL')d.lastChild.textContent=[g.s,g.f.length?(g.d?'плотности: ':'фокусные: ')+g.f.join(', '):''].filter(Boolean).join(' · ');
+      d.addEventListener('mousedown',function(e){e.preventDefault()});
+      d.addEventListener('click',function(){n.value=g.n;it.g=g;it.sel={};dd.hidden=true;n.blur();draw()});dd.appendChild(d)});dd.hidden=false}
+  n.addEventListener('focus',list);n.addEventListener('input',function(){it.g=null;it.sel={};draw();list()});
+  n.addEventListener('blur',function(){setTimeout(function(){dd.hidden=true;if(!it.g){var v=nz(n.value).trim();it.g=LIST.find(function(g){return nz(g.n)===v})||null;draw()}},250)});
+  numIn(it.querySelector('.q'),1);
+  it.querySelector('.x').onclick=function(){it.remove();if(!$('rows').children.length)row()};$('rows').appendChild(it);return it}
+document.addEventListener('touchstart',function(e){if(!e.target.closest('.nm'))[].forEach.call(document.querySelectorAll('.dd'),function(d){d.hidden=true})},{passive:true});
+
+function days(){var f=$('f').value,t=$('t').value;if(f&&t&&t>=f)$('sh').placeholder=String(Math.max(1,Math.round((new Date(t)-new Date(f))/864e5)))}
 $('f').onchange=function(){if(!$('t').value||$('t').value<$('f').value)$('t').value=$('f').value;days()};$('t').onchange=days;
+numIn($('sh'),0);
 $('add').onclick=function(){row().querySelector('.n').focus()};row();
 if(!init){$('who').textContent='Откройте форму кнопкой «Форма запроса» в чате с ботом MADDOG.'}
 else api({op:'boot'}).then(function(x){if(!x.ok){$('who').textContent=x.error;return}
-  $('who').textContent='Рентал: '+x.result.rental+(x.result.dir==='in'?' · запрос от MADDOG ренталу':' · запрос в MADDOG');
-  var dl=$('dl');x.result.names.forEach(function(n){var o=document.createElement('option');o.value=n;dl.appendChild(o)});$('go').disabled=false})
+  $('who').textContent='Рентал: '+x.result.rental+(x.result.dir==='in'?' · запрос от MADDOG ренталу':' · запрос в MADDOG');LIST=x.result.list||[];$('go').disabled=false})
   .catch(function(){$('who').textContent='Нет связи. Проверьте интернет и откройте форму заново.'});
-$('go').onclick=function(){var it=[].map.call(document.querySelectorAll('#rows .row'),function(r){return{n:r.querySelector('.n').value.trim(),q:+r.querySelector('.q').value||1}}).filter(function(x){return x.n});
+$('go').onclick=function(){var it=[],miss='';
+  [].forEach.call(document.querySelectorAll('#rows .it'),function(r){var nm=r.querySelector('.n').value.trim();if(!nm)return;
+    if(r.g&&r.g.f.length){var k=Object.keys(r.sel);if(!k.length){miss=miss||nm;return}k.forEach(function(f){it.push({n:r.g.n+' '+f,q:r.sel[f]})})}
+    else it.push({n:nm,q:parseInt(r.querySelector('.q').value,10)||1})});
+  if(miss)return say('Выберите '+(LIST.find(function(g){return g.n===miss&&g.d})?'плотности':'фокусные')+': '+miss+'.',1);
   if(!it.length)return say('Добавьте позиции.',1);if(!$('f').value||!$('t').value)return say('Укажите даты.',1);
   var b=$('go');b.disabled=true;b.textContent='Отправляю…';
   api({op:'send',items:it,from:$('f').value,to:$('t').value,sh:$('sh').value}).then(function(x){b.textContent='Отправить';
