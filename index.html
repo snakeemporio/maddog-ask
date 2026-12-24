@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- MADDOG — форма запроса 1.5 -->
+<!-- MADDOG — форма запроса 1.6 -->
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Запрос MADDOG</title>
@@ -103,6 +103,17 @@ function row(){var it=document.createElement('div');it.className='it';
   it.querySelector('.x').onclick=function(){it.remove();if(!$('rows').children.length)row()};$('rows').appendChild(it);return it}
 document.addEventListener('touchstart',function(e){if(!e.target.closest('.nm'))[].forEach.call(document.querySelectorAll('.dd'),function(d){d.hidden=true})},{passive:true});
 
+/* закрыть клавиатуру: нажатие мимо полей, Enter или «Готово» — так называется нижняя кнопка, пока вводят число (у цифровой клавиатуры iPhone своей нет) */
+var NUM=false,NT=0,NX=0,TX=0,TY=0;
+function numEnd(){clearTimeout(NT);NUM=false;$('go').textContent=PART?'Отправить ответ':'Отправить'}
+if(TOUCH){
+  document.addEventListener('focusin',function(e){if(!e.target.classList.contains('num')||$('go').disabled)return;clearTimeout(NT);NUM=true;$('go').textContent='Готово'});
+  document.addEventListener('focusout',function(){if(NUM){clearTimeout(NT);NT=setTimeout(numEnd,350)}});   /* пауза: нажатие на «Готово» не должно стать отправкой */
+  document.addEventListener('touchstart',function(e){TX=e.touches[0].clientX;TY=e.touches[0].clientY},{passive:true});
+  document.addEventListener('touchend',function(e){var a=document.activeElement,t=e.changedTouches[0];if(!a||a.tagName!=='INPUT'||Math.abs(t.clientX-TX)>10||Math.abs(t.clientY-TY)>10)return;
+    if(!e.target.closest('button,.dd,.num,input:not([readonly])'))a.blur()},{passive:true})}
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.tagName==='INPUT')e.target.blur()});
+
 function days(){var f=$('f').value,t=$('t').value;if(f&&t&&t>=f)$('sh').placeholder=String(Math.max(1,Math.round((new Date(t)-new Date(f))/864e5)))}
 $('f').onchange=function(){if(!$('t').value||$('t').value<$('f').value)$('t').value=$('f').value;days()};$('t').onchange=days;
 numIn($('sh'),0);
@@ -153,7 +164,8 @@ function send(o){SENT=true;var b=$('go'),p=o.op==='part',w=p?'Ответ':'За�
   if(!ok)try{fetch(API,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:body}).catch(function(){});ok=true}catch(e){}
   if(!ok){b.disabled=SENT=false;qDel(o.rq);return say('Нет связи. Попробуйте ещё раз.',1)}
   say(w+' уйдёт в течение минуты.'+(kept?' Не появится в чате — откройте '+(p?'«Частично»':'форму')+' снова.':''));if(tg)setTimeout(function(){tg.close()},kept?3500:1200)}
-$('go').onclick=function(){if(PART){var o=partGo();if(o)send(o);return}var it=[],miss='';
+$('go').onclick=function(){if(NUM){document.activeElement.blur();numEnd();NX=Date.now();return}if(Date.now()-NX<500)return;   /* двойное нажатие на «Готово» */
+  if(PART){var o=partGo();if(o)send(o);return}var it=[],miss='';
   [].forEach.call(document.querySelectorAll('#rows .it'),function(r){var nm=r.querySelector('.n').value.trim();if(!nm)return;
     if(r.g&&r.g.f.length){var k=Object.keys(r.sel);if(!k.length){miss=miss||nm;return}k.forEach(function(f){it.push({n:r.g.n+' '+f,q:r.sel[f]})})}
     else it.push({n:nm,q:parseInt(r.querySelector('.q').value,10)||1})});
