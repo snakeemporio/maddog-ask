@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- MADDOG — форма запроса 1.6 -->
+<!-- MADDOG — форма запроса 1.7 -->
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Запрос MADDOG</title>
@@ -25,6 +25,7 @@ input[type=date]{text-align:left;line-height:22px}input[type=date]::-webkit-date
 .chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:16px;padding:6px 11px;font:500 14px inherit;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .chip.on{background:var(--pri);border-color:var(--pri);color:var(--on-pri)}
 .x{background:none;border:0;color:var(--mute);font-size:22px;line-height:1;height:42px;padding:0}
+/* «Частично»: этого нет */.x.z{color:var(--bad);font-weight:700}
 .add{background:none;border:0;color:var(--tg-theme-link-color,#6ab3f3);font:600 14px inherit;padding:6px 0}
 .dates{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .it .dates{margin-top:6px}
@@ -121,11 +122,12 @@ $('add').onclick=function(){row().querySelector('.n').focus()};row();
 /* «Частично»: позиции запроса — сколько есть (0 — нет) и даты по каждой */
 var PART=null;
 function part(P){PART=P;$('ask').hidden=true;$('h').textContent='Частично';$('go').textContent='Отправить ответ';var pp=$('pp');pp.hidden=false;
-  pp.innerHTML='<label>Что есть: количество (0 — нет) и даты</label>';
+  pp.innerHTML='<label>Что есть: количество и даты</label>';
   P.items.forEach(function(x){var d=document.createElement('div');d.className='it';
-    d.innerHTML='<div class="row"><div class="nm"><input class="n" readonly></div><input class="q num" inputmode="numeric"></div><div class="dates"><div><input type="date" class="f"></div><div><input type="date" class="t"></div></div>';
-    d.querySelector('.n').value=x.n;d.querySelector('.q').value=x.q;d.querySelector('.f').value=P.from;d.querySelector('.t').value=P.to;numIn(d.querySelector('.q'),0,x.q);pp.appendChild(d)});
-  var h=document.createElement('div');h.className='hint';h.textContent='Количество: нажмите — ввести число, удерживайте и ведите пальцем — выбрать.';pp.appendChild(h)}
+    d.innerHTML='<div class="row"><div class="nm"><input class="n" readonly></div><input class="q num" inputmode="numeric"><button type="button" class="x z" aria-label="Этого нет">×</button></div><div class="dates"><div><input type="date" class="f"></div><div><input type="date" class="t"></div></div>';
+    d.querySelector('.n').value=x.n;d.querySelector('.q').value=x.q;d.querySelector('.f').value=P.from;d.querySelector('.t').value=P.to;numIn(d.querySelector('.q'),0,x.q);
+    d.querySelector('.z').onclick=function(){var q=d.querySelector('.q');q.value=+q.value?0:x.q};pp.appendChild(d)});
+  var h=document.createElement('div');h.className='hint';h.textContent='Количество: нажмите — ввести число, удерживайте и ведите пальцем — выбрать. Красный крестик — этого нет.';pp.appendChild(h)}
 function partGo(){var a=[].map.call(document.querySelectorAll('#pp .it'),function(d){return{n:d.querySelector('.n').value,q:parseInt(d.querySelector('.q').value,10)||0,f:d.querySelector('.f').value,t:d.querySelector('.t').value}});
   if(!a.some(function(x){return x.q>0}))return say('Отметьте хотя бы одну позицию или нажмите «Нет» в чате.',1);
   if(a.some(function(x){return x.q>0&&(!x.f||!x.t||x.t<x.f)}))return say('Проверьте даты.',1);return{op:'part',items:a}}
